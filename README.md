@@ -1,9 +1,15 @@
 # neural-network-tutorial
 
-A neural network written from scratch that learns to read handwritten digits
-(MNIST), with a web page that shows every weight and bias while it trains.
+Neural networks written from scratch, each with a web page that shows what
+the network is doing. No frameworks and no build step: plain JavaScript
+modules, HTML and CSS.
 
-No frameworks and no build step: plain JavaScript modules, HTML and CSS.
+| Path | Visualization |
+|---|---|
+| [`/mnist/`](mnist/) | A network that learns to read handwritten digits (MNIST), showing every weight and bias while it trains. |
+
+Each visualization is self-contained in its own folder, and the root
+`index.html` is a landing page that links to them.
 
 ## Run it
 
@@ -11,12 +17,22 @@ Browsers do not load JavaScript modules from `file://`, so serve the folder:
 
 ```sh
 python3 -m http.server 8000
-# then open http://localhost:8000
+# then open http://localhost:8000/mnist/
 ```
 
-It also works as-is on GitHub Pages (Settings → Pages → deploy from the branch root).
+It also works as-is on GitHub Pages (Settings → Pages → deploy from the
+branch root), where the page is at `/neural-network-tutorial/mnist/`.
 
-## Using the page
+## Adding another visualization
+
+1. Create a folder next to `mnist/`, for example `cnn/`, with its own
+   `index.html`. Use relative paths inside it (`js/app.js`, not `/js/app.js`)
+   so it works under any base URL.
+2. Add a link to it in the root `index.html` and a row in the table above.
+
+The rest of this README describes `/mnist/`.
+
+## MNIST: using the page
 
 1. **Training data.** Upload MNIST, or press *Use 2,000 sample digits* to try
    it straight away. Accepted uploads:
@@ -64,6 +80,8 @@ validation stays near 90%), which is itself worth seeing.
 
 ## Code
 
+Paths are inside `mnist/`.
+
 | File | What it does |
 |---|---|
 | `js/nn.js` | The network: forward pass, backpropagation, SGD. Start here. |
@@ -72,7 +90,7 @@ validation stays near 90%), which is itself worth seeing.
 | `test/nn.test.mjs` | Tests, including a numerical gradient check of backprop. |
 | `data/` | 2,000 MNIST training digits as one PNG sheet plus labels. |
 
-Run the tests with Node 20 or newer:
+Run the tests from the repository root with Node 20 or newer:
 
 ```sh
 node --test
@@ -80,6 +98,6 @@ node --test
 
 ## Data
 
-The sample in `data/` is the first 2,000 images of the MNIST training set
+The sample in `mnist/data/` is the first 2,000 images of the MNIST training set
 (Yann LeCun, Corinna Cortes, Christopher J.C. Burges), redistributed under the
 Creative Commons Attribution-Share Alike 3.0 license.

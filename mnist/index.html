@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Neural network visualizer</title>
+<meta name="claude:search" content="An in-browser visualizer for a small neural network trained from scratch on MNIST handwritten digits. Upload the MNIST files or use the built-in sample, then watch the weights and biases change on a node-and-edge graph as training runs, with loss and accuracy charts and a pad to draw your own digit. A teaching tool in the spirit of a neural network playground.">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="top">
+  <a class="back" href="../">All visualizations</a>
+  <h1>Neural network visualizer</h1>
+  <p>A small network learns to read handwritten digits. Every weight and bias is on screen, and you can watch them change as training runs.</p>
+</header>
+
+<main class="layout">
+  <section class="panel" id="panel-data">
+    <h2><span class="step">1</span> Training data</h2>
+    <div class="row">
+      <label class="btn" for="files">Upload MNIST files</label>
+      <input type="file" id="files" multiple class="visually-hidden" accept=".gz,.csv,.idx,.ubyte,*/*">
+      <button type="button" class="btn ghost" id="loadSample">Use 2,000 sample digits</button>
+    </div>
+    <p class="status" id="dataStatus" role="status">No data loaded yet.</p>
+    <details>
+      <summary>Which files work?</summary>
+      <p>Select the image file and its label file together. Add the test pair too if you have it.</p>
+      <ul>
+        <li>Original MNIST files, gzipped or not: <code>train-images-idx3-ubyte.gz</code> with <code>train-labels-idx1-ubyte.gz</code>, and <code>t10k-…</code> for the test set.</li>
+        <li>CSV with one image per row: the label, then 784 pixel values from 0 to 255.</li>
+      </ul>
+      <p>Files are read in your browser and are not sent anywhere. Without a test set, the last 10% of the training data is held out for validation.</p>
+    </details>
+  </section>
+
+  <section class="panel" id="panel-net">
+    <h2><span class="step">2</span> Network</h2>
+    <div class="fields">
+      <label>Hidden layers
+        <input type="text" id="hidden" value="16" inputmode="numeric" autocomplete="off" aria-describedby="hiddenHelp">
+      </label>
+      <label>Input size
+        <select id="res">
+          <option value="28">28 × 28 (784 inputs)</option>
+          <option value="14">14 × 14 (196 inputs)</option>
+          <option value="7">7 × 7 (49 inputs)</option>
+        </select>
+      </label>
+      <label>Learning rate
+        <input type="number" id="lr" value="0.1" min="0.0001" max="5" step="0.01">
+      </label>
+      <label>Batch size
+        <input type="number" id="batch" value="32" min="1" max="512" step="1">
+      </label>
+      <label>Random seed
+        <input type="number" id="seed" value="1" min="0" step="1">
+      </label>
+    </div>
+    <p class="hint" id="hiddenHelp">Nodes per hidden layer, separated by commas: <code>16</code>, <code>32,16</code>, or leave empty for no hidden layer.</p>
+    <p class="summary" id="netSummary"></p>
+    <p class="status error" id="netError" role="alert" hidden></p>
+  </section>
+
+  <section class="panel" id="panel-train">
+    <h2><span class="step">3</span> Train</h2>
+    <div class="row">
+      <button type="button" class="btn primary" id="toggle" disabled>Start</button>
+      <button type="button" class="btn" id="stepBtn" disabled>Step 1 batch</button>
+      <button type="button" class="btn ghost" id="resetBtn">Reset weights</button>
+    </div>
+    <label class="inline">Speed
+      <select id="speed">
+        <option value="1">1 batch per second</option>
+        <option value="10" selected>10 batches per second</option>
+        <option value="max">As fast as possible</option>
+      </select>
+    </label>
+    <dl class="stats">
+      <div><dt>Epoch</dt><dd id="stEpoch">0</dd></div>
+      <div><dt>Batches</dt><dd id="stBatch">0</dd></div>
+      <div><dt>Loss</dt><dd id="stLoss">–</dd></div>
+      <div><dt>Training accuracy</dt><dd id="stTrain">–</dd></div>
+      <div><dt id="stValLabel">Validation accuracy</dt><dd id="stVal">–</dd></div>
+    </dl>
+  </section>
+
+  <section class="panel" id="panel-graph">
+    <div class="graph-head">
+      <h2>The network</h2>
+      <div class="seg" role="group" aria-label="What the colors show">
+        <button type="button" id="modeWeight" aria-pressed="true">Weights</button>
+        <button type="button" id="modeDelta" aria-pressed="false">Last update</button>
+      </div>
+    </div>
+    <canvas id="net" aria-label="Network graph. Tap a node to read its weights and bias."></canvas>
+    <div class="legend">
+      <span><i class="sw pos"></i>positive</span>
+      <span><i class="sw neg"></i>negative</span>
+      <span class="muted">Stronger color and thicker line = larger value. Small numbers under nodes are biases.</span>
+    </div>
+    <p class="hint" id="graphHint">Each square in the first layer shows that node's incoming weights, one per input pixel. Tap any node for its numbers.</p>
+    <div id="detail" class="detail" hidden></div>
+  </section>
+
+  <section class="panel" id="panel-charts">
+    <h2>Progress</h2>
+    <h3>Loss per batch</h3>
+    <canvas id="lossChart" class="chart" aria-label="Loss over training batches"></canvas>
+    <h3>Accuracy</h3>
+    <div class="legend">
+      <span><i class="sw s1"></i>training</span>
+      <span><i class="sw s2"></i><span id="valLegend">validation</span></span>
+    </div>
+    <canvas id="accChart" class="chart" aria-label="Accuracy over training batches"></canvas>
+  </section>
+
+  <section class="panel" id="panel-try">
+    <h2>Try a digit</h2>
+    <p class="hint">Draw a digit, or step through held-out digits. The graph above shows how the network responds.</p>
+    <div class="try">
+      <div>
+        <canvas id="pad" width="280" height="280" aria-label="Drawing pad"></canvas>
+        <div class="row">
+          <button type="button" class="btn" id="clearPad">Clear</button>
+          <button type="button" class="btn" id="nextSample" disabled>Next test digit</button>
+        </div>
+      </div>
+      <div class="pred">
+        <div class="seen">
+          <canvas id="seen" width="28" height="28" aria-label="The input the network sees"></canvas>
+          <p id="predText">Nothing to predict yet.</p>
+        </div>
+        <div id="bars" class="bars" aria-label="Output probabilities"></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <p>The network code is in <code>js/nn.js</code>: forward pass, backpropagation and gradient descent in plain loops.</p>
+</footer>
+
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

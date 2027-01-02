@@ -49,6 +49,8 @@ code { font: 0.88em ui-monospace, "SF Mono", Menlo, Consolas, monospace; backgro
 
 .top { max-width: 1240px; margin: 0 auto; padding: 22px 16px 6px; }
 .top p { color: var(--text2); max-width: 62ch; }
+.back { display: inline-block; font-size: 0.85rem; color: var(--text2); margin-bottom: 6px; }
+.back::before { content: "\2190\00a0"; }
 .foot { max-width: 1240px; margin: 0 auto; padding: 4px 16px 32px; color: var(--text2); font-size: 0.85rem; }
 
 .layout {
